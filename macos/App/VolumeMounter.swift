@@ -51,10 +51,15 @@ final class VolumeMounter {
         mounting.insert(device.serial)
         defer { mounting.remove(device.serial) }
         do {
+            #if compiler(>=6.4) // Xcode 27 / macOS 27 SDK
             let resource = FSGenericURLResource(url: DroidResourceURL.make(serial: device.serial, name: device.displayName))
             let url = try await FSClient.shared.mountSingleVolume(resource: resource, bundleID: Self.moduleBundleID, options: [])
             mounts[device.serial] = url
             lastError = nil
+            #else
+            // Built with an older SDK (CI compile check): mounting isn't available.
+            throw CocoaError(.featureUnsupported)
+            #endif
         } catch {
             lastError = "Couldn't mount \(device.displayName): \(error.localizedDescription)"
         }
@@ -104,7 +109,13 @@ final class VolumeMounter {
     }
 
     func openSettings() {
+        #if compiler(>=6.4)
         _ = FSClient.shared.openFileSystemExtensionsSettings()
+        #else
+        if let url = URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension") {
+            NSWorkspace.shared.open(url)
+        }
+        #endif
     }
 
     /// Volumes left over from a previous run (the app quit or crashed) are unmounted and mounted fresh.

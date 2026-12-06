@@ -58,6 +58,10 @@ jobs:
           sudo xcode-select -s "$XCODE"
           xcodebuild -version
           xcodebuild -showsdks | grep -i macos
+          if ! xcodebuild -showsdks | grep -qE "macosx(2[7-9]|[3-9][0-9])"; then
+            echo "::error::No macOS 27 SDK on this runner. A release built without it can't mount phones in Finder."
+            exit 1
+          fi
 
       - name: Install XcodeGen
         run: brew install xcodegen
