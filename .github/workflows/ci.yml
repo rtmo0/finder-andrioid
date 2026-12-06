@@ -11,12 +11,21 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-26
     defaults:
       run:
         working-directory: macos
     steps:
       - uses: actions/checkout@v4
+
+      - name: Select newest Xcode (macOS 27 SDK needed for FSKit mounting)
+        run: |
+          ls -d /Applications/Xcode*.app
+          XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          echo "Using $XCODE"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i macos
 
       - name: Install XcodeGen
         run: brew install xcodegen
