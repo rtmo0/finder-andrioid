@@ -1,0 +1,120 @@
+# Xcode project definition. Generate the project with:  xcodegen generate
+name: FinderDroid
+
+options:
+  bundleIdPrefix: dev.rtmo0
+  deploymentTarget:
+    macOS: "27.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+packages:
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: "2.6.0"
+
+settings:
+  base:
+    # Paid team (TXT INTERNATIONAL DMCC): required for the FSKit entitlement.
+    DEVELOPMENT_TEAM: MCTK43UR73
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    DEAD_CODE_STRIPPING: YES
+    # Sparkle EdDSA public key (private key lives in the SPARKLE_PRIVATE_KEY GitHub secret).
+    SPARKLE_PUBLIC_KEY: "tftnOa9TLIC24yHR1/yZnataskUKTEqR1JwyT5cUy5A="
+    SPARKLE_FEED_URL: https://github.com/rtmo0/macos-finder-android/releases/latest/download/appcast.xml
+
+targets:
+  FinderDroid:
+    type: application
+    platform: macOS
+    sources:
+      - App
+      - Shared
+    dependencies:
+      - target: FinderDroidFS
+      - package: Sparkle
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: FinderDroid
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.utilities
+        NSHumanReadableCopyright: "© 2026 FinderDroid"
+        SUFeedURL: $(SPARKLE_FEED_URL)
+        SUPublicEDKey: $(SPARKLE_PUBLIC_KEY)
+        SUEnableAutomaticChecks: true
+        SUScheduledCheckInterval: 86400
+    entitlements:
+      path: App/FinderDroid.entitlements
+      properties:
+        com.apple.security.app-sandbox: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.rtmo0.FinderDroid
+        PRODUCT_NAME: FinderDroid
+        ENABLE_HARDENED_RUNTIME: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    postBuildScripts:
+      - name: Embed adb
+        script: '"${SRCROOT}/scripts/embed-adb.sh"'
+        basedOnDependencyAnalysis: false
+
+  # FSKit module: mounts the phone as a volume in Finder (phone name, phone icon, eject button).
+  # Needs a paid Apple Developer team (Personal Teams can't provision com.apple.developer.fskit.fsmodule).
+  FinderDroidFS:
+    type: extensionkit-extension
+    platform: macOS
+    sources:
+      - FileSystem
+      - Shared
+    info:
+      path: FileSystem/Info.plist
+      properties:
+        CFBundleDisplayName: FinderDroid
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        EXAppExtensionAttributes:
+          EXExtensionPointIdentifier: com.apple.fskit.fsmodule
+          FSShortName: droidfs
+          FSSupportsBlockResources: false
+          FSSupportsGenericURLResources: true
+          FSSupportsPathURLs: false
+          FSSupportsServerURLs: false
+          FSRequiresSecurityScopedPathURLResources: false
+          FSSupportedSchemes:
+            - finderdroid
+          FSMediaTypes: {}
+          FSActivateOptionSyntax:
+            shortOptions: "o:"
+          FSPersonalities:
+            DroidFS:
+              FSName: FinderDroid
+              FSfileObjectsAreCaseSensitive: false
+    entitlements:
+      path: FileSystem/FinderDroidFS.entitlements
+      properties:
+        com.apple.developer.fskit.fsmodule: true
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.rtmo0.FinderDroid.FS
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
+
+schemes:
+  FinderDroid:
+    build:
+      targets:
+        FinderDroid: all
+        FinderDroidFS: all
+    run:
+      config: Debug
+    archive:
+      config: Release

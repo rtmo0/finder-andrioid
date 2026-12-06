@@ -1,0 +1,135 @@
+name: Release
+
+# Push a tag like v0.2.0 to build FinderDroid, package a DMG and publish a GitHub release
+# with appcast.xml for Sparkle auto-updates.
+#
+# Secrets:
+#   SPARKLE_PRIVATE_KEY          (required for auto-updates) EdDSA private key, base64
+#   MACOS_CERTIFICATE_P12        (optional) base64 of a "Developer ID Application" .p12
+#   MACOS_CERTIFICATE_PASSWORD   (optional) password of that .p12
+#   APPLE_TEAM_ID                (optional) Team ID of the certificate
+#   APPLE_ID, APPLE_APP_PASSWORD (optional) Apple ID + app-specific password for notarization
+# Without the certificate secrets the app is ad-hoc signed (users must allow it in
+# System Settings → Privacy & Security on first launch).
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version (e.g. 0.2.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: macos
+    env:
+      HAS_CERT: ${{ secrets.MACOS_CERTIFICATE_P12 != '' }}
+      HAS_NOTARY: ${{ secrets.APPLE_ID != '' }}
+      HAS_SPARKLE: ${{ secrets.SPARKLE_PRIVATE_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: version
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then
+            VERSION="${{ github.event.inputs.version }}"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+          # Sparkle compares CFBundleVersion, so it must grow with every release.
+          echo "build=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate project
+        run: xcodegen generate
+
+      - name: Import signing certificate
+        if: env.HAS_CERT == 'true'
+        env:
+          P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          P12_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          echo "$P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/cert.p12" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security list-keychain -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/cert.p12"
+
+      - name: Build
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -o pipefail
+          if [ "$HAS_CERT" = "true" ]; then
+            SIGNING=(CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=Developer ID Application" DEVELOPMENT_TEAM="$TEAM_ID" OTHER_CODE_SIGN_FLAGS=--timestamp)
+          else
+            SIGNING=(CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=)
+          fi
+          xcodebuild -project FinderDroid.xcodeproj -scheme FinderDroid -configuration Release \
+            -derivedDataPath build \
+            MARKETING_VERSION="${{ steps.version.outputs.version }}" \
+            CURRENT_PROJECT_VERSION="${{ steps.version.outputs.build }}" \
+            "${SIGNING[@]}" \
+            build | tee build.log | grep -E "warning:|error:|BUILD" || true
+          grep -q "BUILD SUCCEEDED" build.log
+          codesign --verify --deep --strict --verbose=2 build/Build/Products/Release/FinderDroid.app
+
+      - name: Create DMG
+        run: |
+          mkdir -p dist
+          scripts/make-dmg.sh build/Build/Products/Release/FinderDroid.app "dist/FinderDroid-${{ steps.version.outputs.version }}.dmg"
+
+      - name: Notarize
+        if: env.HAS_CERT == 'true' && env.HAS_NOTARY == 'true'
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          DMG="dist/FinderDroid-${{ steps.version.outputs.version }}.dmg"
+          codesign --force --timestamp --sign "Developer ID Application" "$DMG"
+          xcrun notarytool submit "$DMG" --apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" --team-id "$TEAM_ID" --wait
+          xcrun stapler staple "$DMG"
+
+      - name: Generate appcast
+        if: env.HAS_SPARKLE == 'true'
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          RELEASE_NOTES_URL: https://github.com/${{ github.repository }}/releases/tag/${{ steps.version.outputs.tag }}
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          scripts/make-appcast.sh "dist/FinderDroid-$VERSION.dmg" "$VERSION" "${{ steps.version.outputs.build }}" \
+            "https://github.com/${{ github.repository }}/releases/download/${{ steps.version.outputs.tag }}/FinderDroid-$VERSION.dmg" \
+            dist/appcast.xml
+
+      - name: Warn about missing Sparkle key
+        if: env.HAS_SPARKLE != 'true'
+        run: echo "::warning::SPARKLE_PRIVATE_KEY is not set — appcast.xml was not generated, auto-update will not see this release."
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.version.outputs.tag }}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "FinderDroid ${{ steps.version.outputs.version }}" --generate-notes --target "${{ github.sha }}"
+          fi
+          gh release upload "$TAG" dist/* --clobber

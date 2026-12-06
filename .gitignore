@@ -1,0 +1,15 @@
+# macOS
+.DS_Store
+
+# Xcode (project is generated from macos/project.yml by xcodegen)
+macos/FinderDroid.xcodeproj/
+xcuserdata/
+DerivedData/
+macos/build/
+
+# Downloaded Android platform-tools (embedded into the app at build time)
+macos/vendor/
+
+# Sparkle private key — never commit
+*.sparkle-private-key
+macos/dist/

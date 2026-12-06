@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="560" viewBox="0 0 880 560" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif">
+  <rect width="880" height="560" rx="14" fill="#ffffff" stroke="#d1d5db"/>
+  <rect x="0" y="0" width="880" height="40" rx="14" fill="#f3f4f6"/>
+  <rect x="0" y="26" width="880" height="14" fill="#f3f4f6"/>
+  <circle cx="22" cy="20" r="6" fill="#ff5f57"/><circle cx="42" cy="20" r="6" fill="#febc2e"/><circle cx="62" cy="20" r="6" fill="#28c840"/>
+  <text x="440" y="25" font-size="13" font-weight="600" text-anchor="middle" fill="#374151">Pixel 6a</text>
+  <line x1="0" y1="40" x2="880" y2="40" stroke="#e5e7eb"/>
+
+  <!-- header -->
+  <rect x="40" y="64" width="62" height="110" rx="12" fill="#1f2937"/>
+  <rect x="45" y="70" width="52" height="98" rx="8" fill="#38bdf8"/>
+  <text x="130" y="96" font-size="24" font-weight="700" fill="#111827">Pixel 6a</text>
+  <text x="130" y="122" font-size="13" fill="#6b7280">Google · 128 GB · Battery 84%</text>
+  <text x="130" y="142" font-size="13" fill="#6b7280">Android 16 · BP3A.250905.014</text>
+  <rect x="640" y="80" width="200" height="26" rx="6" fill="#f3f4f6" stroke="#d1d5db"/>
+  <text x="740" y="98" font-size="12" text-anchor="middle" fill="#111827">Open in Finder</text>
+  <rect x="640" y="114" width="200" height="26" rx="6" fill="#f3f4f6" stroke="#d1d5db"/>
+  <text x="740" y="132" font-size="12" text-anchor="middle" fill="#111827">Back Up Now</text>
+
+  <!-- tabs -->
+  <rect x="190" y="196" width="500" height="28" rx="7" fill="#f3f4f6" stroke="#d1d5db"/>
+  <rect x="192" y="198" width="82" height="24" rx="6" fill="#ffffff" stroke="#d1d5db"/>
+  <g font-size="12" fill="#111827" text-anchor="middle">
+    <text x="233" y="214" font-weight="600">General</text>
+    <text x="316" y="214">Music</text><text x="399" y="214">Movies</text>
+    <text x="482" y="214">Photos</text><text x="565" y="214">Files</text><text x="648" y="214">Info</text>
+  </g>
+
+  <!-- general content -->
+  <g font-size="13">
+    <text x="190" y="266" font-weight="600" fill="#111827" text-anchor="end">Software:</text>
+    <text x="210" y="266" fill="#374151">Android 16, security patch 2025-09-05</text>
+    <text x="190" y="306" font-weight="600" fill="#111827" text-anchor="end">Backups:</text>
+    <text x="210" y="306" fill="#374151">Last backup: today, 14:02 · photos, music, documents and app APKs</text>
+    <rect x="210" y="318" width="110" height="24" rx="6" fill="#f3f4f6" stroke="#d1d5db"/><text x="265" y="335" font-size="12" text-anchor="middle" fill="#111827">Back Up Now</text>
+    <rect x="330" y="318" width="130" height="24" rx="6" fill="#f3f4f6" stroke="#d1d5db"/><text x="395" y="335" font-size="12" text-anchor="middle" fill="#111827">Restore Backup…</text>
+    <rect x="470" y="318" width="140" height="24" rx="6" fill="#f3f4f6" stroke="#d1d5db"/><text x="540" y="335" font-size="12" text-anchor="middle" fill="#111827">Manage Backups…</text>
+    <text x="190" y="384" font-weight="600" fill="#111827" text-anchor="end">Options:</text>
+    <rect x="210" y="373" width="13" height="13" rx="3" fill="#ffffff" stroke="#9ca3af"/>
+    <text x="232" y="384" fill="#374151">Automatically sync when this phone is connected</text>
+    <rect x="210" y="397" width="13" height="13" rx="3" fill="#2563eb"/><path d="M213 403 l3 3 l5 -6" stroke="#fff" stroke-width="1.8" fill="none"/>
+    <text x="232" y="408" fill="#374151">Open this window when this phone is connected</text>
+    <rect x="210" y="421" width="13" height="13" rx="3" fill="#ffffff" stroke="#9ca3af"/>
+    <text x="232" y="432" fill="#374151">Back up before syncing</text>
+  </g>
+
+  <!-- bottom bar -->
+  <line x1="0" y1="476" x2="880" y2="476" stroke="#e5e7eb"/>
+  <g>
+    <rect x="40" y="500" width="640" height="18" rx="5" fill="#e5e7eb"/>
+    <rect x="40" y="500" width="150" height="18" rx="5" fill="#f59e0b"/>
+    <rect x="190" y="500" width="70" height="18" fill="#ec4899"/>
+    <rect x="260" y="500" width="50" height="18" fill="#a855f7"/>
+    <rect x="310" y="500" width="40" height="18" fill="#3b82f6"/>
+    <rect x="350" y="500" width="150" height="18" fill="#9ca3af"/>
+  </g>
+  <g font-size="11" fill="#6b7280">
+    <text x="44" y="538">Photos</text><text x="194" y="538">Videos</text><text x="264" y="538">Audio</text>
+    <text x="314" y="538">Docs</text><text x="354" y="538">Apps &amp; System</text><text x="676" y="538" text-anchor="end">58 GB free</text>
+  </g>
+  <rect x="720" y="496" width="120" height="26" rx="6" fill="#2563eb"/>
+  <text x="780" y="514" font-size="13" font-weight="600" text-anchor="middle" fill="#ffffff">Sync</text>
+  <text x="440" y="553" font-size="10" fill="#9ca3af" text-anchor="middle">Mockup of the device window</text>
+</svg>
